@@ -1,70 +1,43 @@
-# Solar Weather Lab: Predicting Sunspot Activity
-University of New Mexico course, ST: Advanced Machine Learning, Lab 1
+# Sunspot Forecasting with Sequence Models
 
-## Introduction
-Have you ever wondered how the Sun's activity influences space weather and even life on Earth? Sunspots — dark, cooler regions on the Sun’s surface - are closely tied to solar storms that can disrupt satellites, GPS, and even power grids. Understanding and predicting sunspot activity is crucial for space weather forecasting.
+RNN, LSTM, GRU and Mamba models trained in PyTorch to predict the next month's sunspot number from the 48 months before it, on NOAA's monthly sunspot record, which goes back to 1749. Lab 1 of ST: Advanced Machine Learning at the University of New Mexico, spring 2025.
 
-In this lab, you’ll experiment with sequence modeling using some of the techniques we have covered in class to predict sunspot numbers. We'll use real NASA data and train various sequence models, including Recurrent Neural Networks (RNNs), Gated Recurrent Units (GRUs), Long Short-Term Memory (LSTM) networks, and the state-of-the-art Mamba model. You will fine-tune these models and optimize hyperparameters to improve RMSE accuracy. By the end, you’ll gain hands-on experience with time series forecasting and sequence learning, all while unraveling the mysteries of our star!
+**Write-up:** [Solar Weather Lab: Predicting Sunspot Activity (PDF)](https://calvinstahoviak.com/papers/predicting-sunspot-activity.pdf) &middot; LaTeX source in [`paper/`](https://github.com/cjstahoviak/Predicting-Sunspot-Activity-Paper)
 
-## Objectives
-- Fetch and preprocess real-world NASA Sunspot data.
-- Apply sequence modeling techniques for time series forecasting.
-- Implement and train RNN, GRU, LSTM, and Mamba models using PyTorch.
-- Tune hyperparameters and optimize models for improved RMSE accuracy.
-- Evaluate model performance and visualize predictions.
+<p align="center">
+  <img src="plots/feature_prediction.png" width="760" alt="Line chart of normalized sunspot number over the test months, showing several solar cycles, with the predictions of the four models closely following the true values.">
+</p>
 
-## Prerequisites
-Before starting, ensure you have:
-- Basic knowledge of Python and PyTorch.
-- Familiarity with neural networks and sequence modeling (RNNs, GRUs, LSTMs, Mamba).
-- Experience with data preprocessing and time series analysis.
+## Method
 
-## Dataset
-We will use NASA’s **Sunspot & Solar Weather Data**, fetched from:
-[NOAA Solar Cycle Sunspots JSON](https://services.swpc.noaa.gov/json/solar-cycle/sunspots.json)
-This dataset includes historical sunspot counts and solar flux data, essential for understanding solar activity cycles.
+- **Data.** The monthly sunspot number from NOAA's Space Weather Prediction Center, scaled to [0, 1] and cut into 3,266 overlapping windows of 48 months, each labelled with the month that follows it
+- **Models.** A simple RNN, an LSTM, a GRU and a Mamba model (the `mambapy` implementation), each trained for 30 epochs on the same split
+- **Search.** 28 configurations by hand, varying the number of layers, the hidden size and the learning rate (`mambapy` exposes no hidden size)
 
----
+## Findings
 
-## Lab Steps
+- **The three recurrent models are effectively tied.** RNN, LSTM and GRU finished within a few percent of each other, with a best RMSE near 0.057 on the normalized series. A single-feature series this regular does not reward the more complex cells.
+- **All of them miss the extremes.** Predictions follow the cycles closely but miss the highest peaks and the deepest troughs.
+- **Mamba trailed, at an RMSE of about 0.063,** and its predictions trail the true series by a step, as if repeating the last value of each window. That points to a problem in how `mambapy` was set up here, not a verdict on Mamba itself.
+- **Loss plateaus after about 10 epochs** for the recurrent models, with no sign of overfitting.
 
-### Preprocessing
-   - Retrieve the NASA’s **Sunspot & Solar Weather Data**.  
-   - Normalize the data and handle missing values (minmax scaler is provided).  
-   - Convert the dataset into sequences (48 past time steps are provided)
+## Repository
 
+| Path | Contents |
+|------|----------|
+| `notebooks/predicting_subspot_activity.ipynb` | Data download and preprocessing, the four models, training, the hyperparameter search and the plots |
+| `notebooks/Example_AdvML_Lab1.ipynb` | The course's starter notebook |
+| `plots/` | Predictions, loss curves, RMSE scores, training and inference times, and the search results |
+| `report/` | The report as submitted for the course |
+| `paper/` | The write-up's LaTeX source (a git submodule) |
 
-### Implement Sequence Models
+## Running
 
-You will implement and compare the following models:
+Create the conda environment and run the notebook from the `notebooks/` folder; it downloads the data from NOAA and writes its figures to `plots/`.
 
-- **Simple RNN**
- - Implement a single-layer RNN to process seismic time-series data.
- - Train and evaluate performance.
+```bash
+conda env create -f environment.yml
+conda activate Solar-Weather-Lab-Predicting-Sunspot-Activity
+```
 
-- **Long Short-Term Memory (LSTM) - this is provided**
- - Implement an LSTM-based model to capture long-range dependencies.
- - Compare results with the simple RNN model.
-
-- **Gated Recurrent Unit (GRU)**
- - Implement a GRU model and analyze its efficiency in training and generalization.
-
-
-### Evaluation and insights
-- **Compare Model Performance**  
-   - Train all models using the same dataset split.  
-   - Evaluate using RMSE.
-   - Evaluate performance in terms of training time vs inference time.
-   - Visualize loss curves and performance metrics.
-   - Compare how different architectures handle sequence modeling.
-   - Discuss challenges such as overfitting and vanishing gradients.
-
-
----
-
-### **Deliverables**
-- Notebook with code and explanations. See `notesbooks/predicting_subspot_activity.ipynb`
-- Report summarizing findings and insights, include visualizations comparing model predictions. See `reports/Solar_Weather_Lab__Predicting_Sunspot_Activity.pdf`
-
-### **Setup**
-Please use the conda environment defined in `./environment.yml` when running all scripts.
+To fetch the write-up source as well, clone with `git clone --recursive`.
